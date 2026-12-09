@@ -5,6 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Road Remains: Game Design Document</title>
     <meta name="description" content="Design document for Road Remains, an isometric visual novel about misinformation and voting in Sri Lanka.">
+    <meta name="theme-color" content="#f2f4f3">
+    <meta property="og:title" content="Road Remains: Game Design Document">
+    <meta property="og:description" content="Design document for Road Remains, an isometric visual novel about misinformation and voting in Sri Lanka.">
+    <meta property="og:type" content="website">
+
+    <!-- Sets the theme and text size before the first paint, so there is no flash of the wrong colours -->
+    <script>
+        (function () {
+            var d = document.documentElement;
+            d.classList.add('js');
+            try {
+                var theme = localStorage.getItem('rr.theme');
+                if (!theme) theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                d.dataset.theme = theme;
+                var size = localStorage.getItem('rr.size');
+                if (size) d.style.setProperty('--text-scale', size);
+            } catch (e) { d.dataset.theme = 'light'; }
+        })();
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,11 +42,14 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js" defer></script>
     <script src="js/data.js" defer></script>
     <script src="js/network.js" defer></script>
+    <script src="js/search.js" defer></script>
+    <script src="js/cover.js" defer></script>
     <script src="js/main.js" defer></script>
 </head>
 <body>
 
     <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="read-progress" id="readProgress" aria-hidden="true"></div>
 
     <div class="app">
 
@@ -37,11 +59,20 @@
                     <span class="brand-name">Road Remains</span>
                     <span class="brand-tagline">Game Design Document</span>
                 </button>
-                <button class="menu-button" id="menuButton" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
+                <div class="top-actions">
+                    <button class="icon-button" type="button" data-open-search aria-label="Search the document">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+                    </button>
+                    <button class="menu-button" id="menuButton" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                         <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
                     </svg>
                 </button>
+                </div>
+            </div>
+
+            <div class="sidebar-search">
+                <button class="tool-btn tool-search" type="button" data-open-search aria-label="Search the document"><span>Search</span><kbd>Ctrl K</kbd></button>
             </div>
 
             <nav id="siteNav" class="site-nav" aria-label="Document sections">
@@ -71,6 +102,12 @@
 
             <div class="sidebar-footer">
                 <button class="nav-cta" data-view-target="status-view" data-specific-tab="status-involved">Become a contributor</button>
+                <div class="tools" role="group" aria-label="Display options">
+                    <button class="tool-btn" id="themeBtn" type="button" aria-pressed="false">Dark</button>
+                    <button class="tool-btn" id="sizeDown" type="button" aria-label="Smaller text">A&minus;</button>
+                    <button class="tool-btn" id="sizeUp" type="button" aria-label="Larger text">A+</button>
+                    <button class="tool-btn" id="motionBtn" type="button" aria-pressed="false" title="Reduce motion">Motion</button>
+                </div>
                 <button class="pdf-btn" id="pdfExportBtn">Save as PDF</button>
             </div>
         </aside>
@@ -80,11 +117,32 @@
 
 <section id="cover-view" class="view-section active" aria-labelledby="cover-heading">
                 <div class="cover">
-                    <h1 id="cover-heading">Road Remains</h1>
-                    <p class="cover-sub">Game Design Document</p>
-                    <p class="cover-byline">An independent game by Chatura Dissanayake</p>
-                    <button class="btn btn-primary" type="button" data-view-target="overview-view">Open the document</button>
-                    <p class="cover-version">Version 2.1.0</p>
+                    <canvas id="coverCanvas" class="cover-canvas" aria-hidden="true"></canvas>
+                    <p class="cover-kicker rise" style="--d: 0">Isometric visual novel<span class="kicker-more"> &middot; misinformation and voting in Sri Lanka</span></p>
+                    <h1 id="cover-heading"><span class="cover-word">Road</span><span class="cover-word" data-offset="4">Remains</span></h1>
+                    <p class="cover-sub rise" style="--d: 300">Game Design Document</p>
+                    <p class="cover-byline rise" style="--d: 400">An independent game by Chatura Dissanayake</p>
+
+                    <div class="cover-actions rise" style="--d: 550">
+                        <button class="btn btn-primary btn-lg" type="button" data-view-target="overview-view">Open the document <span class="arrow" aria-hidden="true">&rarr;</span></button>
+                        <a class="btn btn-ghost btn-lg" href="https://chaturadissanayake.itch.io/roadremains" target="_blank" rel="noopener noreferrer">Play the early alpha <span class="sr-only">(opens in a new tab)</span><span aria-hidden="true">&nearr;</span></a>
+                    </div>
+                    <p class="cover-resume rise" id="coverResume" style="--d: 650" hidden>Last read: <a href="#">the document</a></p>
+
+                    <ul class="cover-tracks rise" style="--d: 750" aria-label="Where the project is now">
+                        <li><span class="track-mark" aria-hidden="true"></span>Browser alpha: playable now</li>
+                        <li><span class="track-mark is-building" aria-hidden="true"></span>Godot version: in development</li>
+                    </ul>
+
+                    <dl class="cover-stats rise" style="--d: 850">
+                        <div><dt data-count="6">6</dt><dd>weeks to election day</dd></div>
+                        <div><dt data-count="3">3</dt><dd>gauges score every choice</dd></div>
+                        <div><dt data-count="13">13</dt><dd>places on the map</dd></div>
+                        <div><dt data-count="4">4</dt><dd>endings, one title</dd></div>
+                    </dl>
+
+                    <p class="cover-version rise" style="--d: 950">Version 2.1.0</p>
+                    <p class="cover-hint">Press <kbd>Ctrl</kbd> <kbd>K</kbd> (or <kbd>&#8984;</kbd> <kbd>K</kbd>) to search the document</p>
                 </div>
             </section>
 
@@ -1589,6 +1647,19 @@
                             <h3><span class="sec-num">24</span> Where We Are At</h3>
                             <p>We are still in the early stages of development. The core infrastructure is established, but significant content pipelines remain open. Based on standard indie dev cycles, we are pivoting towards finalizing narrative branches before expanding platform support.</p>
                             <p>The current early alpha is playable now: <a href="https://chaturadissanayake.itch.io/roadremains" target="_blank" rel="noopener noreferrer">Road Remains by Chatura Dissanayake<span class="sr-only"> (opens in a new tab)</span></a> on itch.io.</p>
+
+                            <div class="tracks" role="group" aria-label="The two tracks of the project">
+                                <div class="track">
+                                    <p class="track-label"><span class="track-mark is-live" aria-hidden="true"></span>Track 1: Browser alpha</p>
+                                    <h4>Stays playable as it is</h4>
+                                    <p>The current early alpha stays online so anyone can try it and see exactly where the project stands today.</p>
+                                </div>
+                                <div class="track">
+                                    <p class="track-label"><span class="track-mark is-building" aria-hidden="true"></span>Track 2: Godot version</p>
+                                    <h4>Being built from scratch</h4>
+                                    <p>A new version of the game is being developed from scratch in the Godot engine. This document will keep tracking both.</p>
+                                </div>
+                            </div>
                             
                             <div class="grid">
                                 <div class="grid-item">
@@ -1723,6 +1794,20 @@
         
             </div>
         </main>
+
+        <nav class="toc" id="toc" aria-label="On this page" hidden>
+            <p class="toc-title">On this page</p>
+            <ul></ul>
+        </nav>
+
+        <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Search the document" hidden>
+            <div class="palette-scrim"></div>
+            <div class="palette-box">
+                <input class="palette-input" type="search" placeholder="Search the whole document" aria-label="Search the whole document" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="paletteList" aria-autocomplete="list">
+                <ul class="palette-list" id="paletteList" role="listbox" aria-label="Results"></ul>
+                <p class="palette-foot"><kbd>&uarr;</kbd> <kbd>&darr;</kbd> to move &nbsp; <kbd>Enter</kbd> to open &nbsp; <kbd>Esc</kbd> to close</p>
+            </div>
+        </div>
 
         <button id="backToTop" class="back-to-top" aria-label="Back to top">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

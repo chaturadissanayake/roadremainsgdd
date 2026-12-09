@@ -103,6 +103,8 @@
             .on('drag',  (e, d) => { d.fx = e.x; d.fy = e.y; })
             .on('end',   (e, d) => { if (!e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }));
 
+    /* Shapes pop in one after another (the delay is set per node, the animation lives in components.css) */
+    nodeSel.style('--i', (d, i) => i);
     nodeSel.append('path').attr('class', 'shape').attr('d', d => shapePath(d.type));
     nodeSel.append('text').attr('dy', labelOffset).text(d => d.shortName);
 
@@ -292,6 +294,12 @@
             infoPanel.scrollIntoView({ block: 'nearest' });
         }
     }
+
+    /* Lets the search box jump to a shape */
+    GDD.selectNetworkNode = function (id) {
+        if (GDD.initNetwork) GDD.initNetwork();
+        selectNode(id);
+    };
 
     function clearSelection() {
         selectedId = null;

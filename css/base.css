@@ -18,6 +18,9 @@
     --ink:         #13181c;
     --ink-2:       #47525a;   /* secondary text */
     --tar:         #1d2429;   /* dark fills: selected, code, group rows */
+    --raised:      #ffffff;   /* hover surface on a panel */
+    --on-tar:      #ffffff;   /* text on --tar */
+    --on-signal:   #13181c;   /* text on yellow: always dark, in both themes */
 
     /* Road paint: the one accent */
     --signal:      #f5c518;
@@ -45,6 +48,14 @@
     --font-text:    "Source Serif 4", Georgia, "Times New Roman", serif;
     --font-code:    ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
+    /* Motion: short, eased out, and only ever about meaning */
+    --ease:     cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 0.16s;
+    --dur:      0.4s;
+    --dur-slow: 0.7s;
+
+    color-scheme: light;
+
     /* Spacing */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -63,6 +74,41 @@
     --page-width: 60rem;
 }
 
+
+/* ==========================================================================
+   Dark theme. Same idea, night version: asphalt instead of paper.
+   Chosen by the reader, or by their system the first time they visit.
+   ========================================================================== */
+
+:root[data-theme="dark"] {
+    --ground:      #111619;
+    --panel:       #1a2125;
+    --panel-2:     #27323a;
+    --raised:      #303d45;
+    --rule:        #33403f;
+    --rule-strong: #5b6862;
+    --ink:         #eef1ef;
+    --ink-2:       #a4afb5;
+    --tar:         #070a0c;
+    --on-tar:      #eef1ef;
+
+    --signal-soft: #3a3312;
+    --signal-deep: #f5c518;
+
+    --slate:       #8fa3bd;
+    --garnet:      #ee7886;
+    --garnet-soft: #3a1b21;
+    --good:        #62c48d;
+    --good-soft:   #173022;
+
+    --node-character: #e0606f;
+    --node-npc:       #8fa3bd;
+    --node-location:  #e0a800;
+    --node-scenario:  #62c48d;
+
+    color-scheme: dark;
+}
+
 *, *::before, *::after {
     box-sizing: border-box;
     margin: 0;
@@ -70,6 +116,7 @@
 }
 
 html {
+    font-size: calc(100% * var(--text-scale, 1));
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: var(--space-8);
     /* Reserve the scrollbar's space so the page never jumps sideways when
@@ -89,7 +136,7 @@ body {
 
 body.menu-open { overflow: hidden; }
 
-::selection { background: var(--signal); color: var(--ink); }
+::selection { background: var(--signal); color: var(--on-signal); }
 
 /* ---------- Headings ----------
    h1  cover title
@@ -116,7 +163,7 @@ h5 { font-size: 1.3rem; line-height: 1.2; }
     margin-right: 0.5rem;
     padding: 0 0.3em;
     background: var(--signal);
-    color: var(--ink);
+    color: var(--on-signal);
     font-variant-numeric: tabular-nums;
     line-height: 1.15;
 }
@@ -151,7 +198,8 @@ a:where(:not(.btn)) {
     text-decoration-thickness: 0.2em;
     text-underline-offset: 0.12em;
 }
-a:where(:not(.btn)):hover { background: var(--signal); }
+a:where(:not(.btn)):hover { background: var(--signal); color: var(--on-signal); }
+a:where(:not(.btn)) { transition: background-color var(--dur-fast) ease; }
 
 img { display: block; max-width: 100%; height: auto; }
 
@@ -196,11 +244,11 @@ button {
     z-index: 100;
     padding: var(--space-2) var(--space-4);
     background: var(--ink);
-    color: #fff;
+    color: var(--ground);
     font-family: var(--font-ui);
     text-decoration: none;
 }
-.skip-link:focus { top: var(--space-2); color: #fff; }
+.skip-link:focus { top: var(--space-2); color: var(--ground); }
 
 /* ==========================================================================
    Vertical rhythm. One rule decides the space between neighbours, so no
@@ -239,4 +287,11 @@ h4 + *, h5 + * { margin-top: var(--space-2); }
         animation: none !important;
         scroll-behavior: auto !important;
     }
+}
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
 }
